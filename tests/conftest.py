@@ -1,4 +1,8 @@
-"""Shared Pytest fixtures for the EduRisk test suite."""
+"""
+Shared Pytest fixtures for the EduRisk test suite.
+"""
+
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -28,3 +32,20 @@ def valid_dataset() -> pd.DataFrame:
     )
 
     return pd.DataFrame(data)
+
+
+@pytest.fixture
+def mock_uci_dataset(valid_dataset: pd.DataFrame) -> SimpleNamespace:
+    """
+    Create a mock UCI response containing features and target.
+    """
+
+    features = valid_dataset.drop(columns=["Target"])
+    targets = valid_dataset[["Target"]]
+
+    return SimpleNamespace(
+        data=SimpleNamespace(
+            features=features,
+            targets=targets,
+        )
+    )
