@@ -1,0 +1,56 @@
+[project]
+name = "edurisk"
+version = "0.1.0"
+description = "An end-to-end machine learning system for early student dropout risk prediction with explainable ML, FastAPI and FastMCP."
+readme = "README.md"
+authors = [
+    { name = "Sidharth Raizada", email = "sidharthraizada07@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.168.3",
+    "fastmcp>=4.2.10",
+    "joblib>=1.6.0",
+    "numpy>=2.5.5",
+    "pandas>=3.1.2",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+    "scikit-learn>=1.10.0",
+    "ucimlrepo>=0.0.7",
+    "uvicorn[standard]>=0.58.0",
+    "xgboost>=3.4.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0",
+    "matplotlib>=3.11.2",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.8",
+    "seaborn>=0.13.2",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = [
+    "E",
+    "F",
+    "I",
+    "B",
+    "UP",
+    "SIM",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
