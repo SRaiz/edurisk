@@ -50,6 +50,10 @@ select = [
     "UP",
     "SIM",
 ]
+exclude = ["*.ipynb"]
+
+[tool.ruff.format]
+exclude = ["*.ipynb"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
