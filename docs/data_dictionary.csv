@@ -1,0 +1,38 @@
+Feature,Category,Variable Type,Description,Model Decision
+Marital Status,Demographic,Nominal,Marital status,Analysis only
+Application mode,Academic,Nominal,Admission route,Include
+Application order,Academic,Ordinal,Programme preference,Include
+Course,Academic,Nominal,Degree programme,Include
+Daytime/evening attendance,Academic,Binary,Daytime or evening attendance,Include
+Previous qualification,Academic,Nominal,Previous educational qualification,Include
+Previous qualification (grade),Academic,Continuous,Previous qualification grade (0-200),Include
+Nacionality,Demographic,Nominal,Nationality code,Analysis only
+Mother's qualification,Socioeconomic,Nominal,Mother's educational qualification,Analysis only
+Father's qualification,Socioeconomic,Nominal,Father's educational qualification,Analysis only
+Mother's occupation,Socioeconomic,Nominal,Mother's occupation category,Analysis only
+Father's occupation,Socioeconomic,Nominal,Father's occupation category,Analysis only
+Admission grade,Academic,Continuous,Admission score (0-200),Include
+Displaced,Demographic,Binary,Displacement status,Analysis only
+Educational special needs,Demographic,Binary,Recorded educational support needs,Analysis only
+Debtor,Socioeconomic,Binary,Outstanding debt status,Timing uncertain
+Tuition fees up to date,Socioeconomic,Binary,Tuition payment status,Timing uncertain
+Gender,Demographic,Binary,Recorded gender,Analysis only
+Scholarship holder,Socioeconomic,Binary,Scholarship status,Timing uncertain
+Age at enrollment,Demographic,Discrete,Age at enrolment,Analysis only
+International,Demographic,Binary,International student status,Analysis only
+Curricular units 1st sem (credited),1st Semester,Discrete,Number of credited units,Future information
+Curricular units 1st sem (enrolled),1st Semester,Discrete,Number of enrolled units,Future information
+Curricular units 1st sem (evaluations),1st Semester,Discrete,Number of evaluations,Future information
+Curricular units 1st sem (approved),1st Semester,Discrete,Number of approved units,Future information
+Curricular units 1st sem (grade),1st Semester,Continuous,Average semester grade (0-20),Future information
+Curricular units 1st sem (without evaluations),1st Semester,Discrete,Units without evaluations,Future information
+Curricular units 2nd sem (credited),2nd Semester,Discrete,Number of credited units,Future information
+Curricular units 2nd sem (enrolled),2nd Semester,Discrete,Number of enrolled units,Future information
+Curricular units 2nd sem (evaluations),2nd Semester,Discrete,Number of evaluations,Future information
+Curricular units 2nd sem (approved),2nd Semester,Discrete,Number of approved units,Future information
+Curricular units 2nd sem (grade),2nd Semester,Continuous,Average semester grade (0-20),Future information
+Curricular units 2nd sem (without evaluations),2nd Semester,Discrete,Units without evaluations,Future information
+Unemployment rate,Macroeconomic,Continuous,Unemployment rate (%),Timing uncertain
+Inflation rate,Macroeconomic,Continuous,Inflation rate (%),Timing uncertain
+GDP,Macroeconomic,Continuous,GDP indicator,Timing uncertain
+Target,Outcome,Nominal,Recorded student outcome,Target
