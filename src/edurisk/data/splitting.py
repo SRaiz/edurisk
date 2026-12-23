@@ -1,0 +1,298 @@
+"""
+Target transformation and dataset splitting utilities
+"""
+
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import pandas as pd
+from sklearn.model_selection import train_test_split
+
+from edurisk.config import Settings, settings
+from edurisk.data.ingestion import ingest_data
+from edurisk.data.validation import DataValidationError
+from edurisk.logging_config import configure_logging
+
+logger = logging.getLogger(__name__ if __name__ != "__main__" else "edurisk.data.splitting")
+
+TARGET_COLUMN = "Target"
+ENCODED_TARGET_COLUMN = "Dropout"
+ROW_ID_COLUMN = "row_id"
+TARGET_MAPPING = {
+    "Dropout": 1,
+    "Graduate": 0,
+    "Enrolled": 0,
+}
+
+
+@dataclass(frozen=True)
+class DatasetSplits:
+    """
+    Data class for training, validation and test datasets.
+    """
+
+    X_train: pd.DataFrame
+    y_train: pd.Series
+
+    X_val: pd.DataFrame
+    y_val: pd.Series
+
+    X_test: pd.DataFrame
+    y_test: pd.Series
+
+
+def encode_target(target: pd.Series) -> pd.Series:
+    """
+    Convert student outcomes into a binary dropout target.
+    Dropout is encoded as 1. Graduate and Enrolled are encoded
+    as 0 based on their recorded status at the observation point.
+
+    Args:
+        target: Original student outcome labels.
+
+    Returns:
+        Binary target series containing 0 and 1.
+
+    Raises:
+        DataValidationError: If missing or unknown labels are found.
+    """
+
+    logger.info("Encoding student outcomes into a binary target.")
+
+    if target.isna().any():
+        raise DataValidationError("Target contains missing values.")
+
+    unknown_labels = set(target.unique()) - set(TARGET_MAPPING)
+    if unknown_labels:
+        raise DataValidationError(f"Unexpected target labels: {sorted(unknown_labels, key=str)}")
+
+    encoded_target = target.map(TARGET_MAPPING).astype("int8")
+
+    logger.info("Target encoding completed successfully.")
+
+    return encoded_target
+
+
+def split_dataset(
+    X: pd.DataFrame,
+    y: pd.Series,
+    config: Settings,
+) -> DatasetSplits:
+    """
+    Create reproducible stratified training, validation and test splits.
+
+    Args:
+        X: Feature matrix containing the original student features.
+        y: Encoded binary dropout target.
+        config: Application configuration containing split proportions
+            and the random seed.
+
+    Returns:
+        A DatasetSplits object containing all six partitions.
+
+    Raises:
+        DataValidationError: If the input data fails integrity checks.
+    """
+
+    logger.info("Starting stratified dataset splitting")
+
+    if X.empty or y.empty:
+        raise DataValidationError("Features and target must not be empty.")
+
+    if not X.index.equals(y.index):
+        raise DataValidationError("Feature and target indices are not aligned.")
+
+    if not X.index.is_unique:
+        raise DataValidationError("Dataset indices must be unique.")
+
+    if TARGET_COLUMN in X.columns:
+        raise DataValidationError("Target column detected in feature matrix.")
+
+    if y.isna().any() or set(y.unique()) != {0, 1}:
+        raise DataValidationError("Target must contain both binary classes without missing values.")
+
+    # Split into training and temporary holdout dataset
+    X_train, X_temp, y_train, y_temp = train_test_split(
+        X,
+        y,
+        test_size=config.holdout_size,
+        random_state=config.random_state,
+        stratify=y,
+    )
+
+    # Split the temporary holdout into validation and test datasets
+    X_val, X_test, y_val, y_test = train_test_split(
+        X_temp,
+        y_temp,
+        test_size=config.relative_test_size,
+        random_state=config.random_state,
+        stratify=y_temp,
+    )
+
+    logger.info("Training dataset: %d records.", len(X_train))
+    logger.info("Validation dataset: %d records.", len(X_val))
+    logger.info("Test dataset: %d records.", len(X_test))
+
+    logger.info("Dataset splitting completed successfully.")
+
+    return DatasetSplits(
+        X_train=X_train,
+        y_train=y_train,
+        X_val=X_val,
+        y_val=y_val,
+        X_test=X_test,
+        y_test=y_test,
+    )
+
+
+def prepare_split_for_storage(
+    X: pd.DataFrame,
+    y: pd.Series,
+) -> pd.DataFrame:
+    """
+    Combine features and target while preserving original row indices.
+
+    Args:
+        X: Feature matrix for an individual dataset split.
+        y: Corresponding encoded target.
+
+    Returns:
+        A DataFrame ready for persistence.
+
+    Raises:
+        DataValidationError: If features and target are inconsistent.
+    """
+
+    if not X.index.equals(y.index):
+        raise DataValidationError("Cannot save a split with misaligned features and target.")
+
+    if not X.index.is_unique:
+        raise DataValidationError("Row identifiers must be unique.")
+
+    reserved_columns = {
+        TARGET_COLUMN,
+        ENCODED_TARGET_COLUMN,
+        ROW_ID_COLUMN,
+    }
+
+    conflicting_columns = reserved_columns.intersection(X.columns)
+
+    if conflicting_columns:
+        raise DataValidationError(
+            f"Reserved columns found in features: {sorted(conflicting_columns)}"
+        )
+
+    split_df = X.copy()
+
+    split_df[ENCODED_TARGET_COLUMN] = y
+
+    split_df.index.name = ROW_ID_COLUMN
+
+    return split_df
+
+
+def save_dataset_splits(
+    splits: DatasetSplits,
+    output_dir: Path,
+) -> None:
+    """
+    Persist training, validation and test datasets.
+    Existing splits are protected against accidental overwriting.
+
+    Args:
+        splits: DatasetSplits containing all three partitions.
+        output_dir: Destination directory for the split files.
+
+    Raises:
+        FileExistsError: If the split directory already exists.
+        DataValidationError: If a split fails integrity checks.
+    """
+
+    if output_dir.exists():
+        raise FileExistsError(
+            f"Dataset splits already exist at {output_dir}. Refusing to overwrite existing splits."
+        )
+
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+
+    datasets = {
+        "train.csv": (splits.X_train, splits.y_train),
+        "validation.csv": (splits.X_val, splits.y_val),
+        "test.csv": (splits.X_test, splits.y_test),
+    }
+
+    with TemporaryDirectory(dir=output_dir.parent) as temp_dir:
+        staging_dir = Path(temp_dir) / "splits"
+        staging_dir.mkdir()
+
+        for filename, (X, y) in datasets.items():
+            split_df = prepare_split_for_storage(X, y)
+
+            split_df.to_csv(
+                staging_dir / filename,
+                index=True,
+                encoding="utf-8",
+            )
+
+            logger.info(
+                "Prepared %s with %d records.",
+                filename,
+                len(split_df),
+            )
+
+        staging_dir.rename(output_dir)
+
+    logger.info("All dataset splits saved to %s.", output_dir)
+
+
+def main() -> None:
+    """
+    Create and persist reproducible dataset splits.
+    """
+
+    configure_logging()
+
+    if settings.splits_dir.exists():
+        expected_files = (
+            settings.train_data_path,
+            settings.validation_data_path,
+            settings.test_data_path,
+        )
+
+        if not all(path.is_file() for path in expected_files):
+            raise DataValidationError(
+                "Existing split directory is incomplete. "
+                "Expected train.csv, validation.csv and test.csv."
+            )
+
+        logger.info("Existing dataset splits found. Skipping generation.")
+        return
+
+    logger.info("Starting dataset preparation.")
+
+    df = ingest_data(
+        dataset_id=settings.dataset_id,
+        file_path=settings.raw_data_path,
+    )
+
+    X = df.drop(columns=[TARGET_COLUMN])
+    y = encode_target(df[TARGET_COLUMN])
+
+    splits = split_dataset(
+        X=X,
+        y=y,
+        config=settings,
+    )
+
+    save_dataset_splits(
+        splits=splits,
+        output_dir=settings.splits_dir,
+    )
+
+    logger.info("Dataset preparation completed successfully.")
+
+
+if __name__ == "__main__":
+    main()
