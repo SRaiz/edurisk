@@ -1,0 +1,116 @@
+"""Classification and fixed-capacity outreach metrics."""
+
+from math import floor
+
+import numpy as np
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+
+from edurisk.config import settings
+
+OUTREACH_CAPACITY = 0.20
+TARGET_RECALL = 0.35
+
+
+def evaluate_classification(y_true, y_pred, y_score):
+    """Calculate classification and ranking metrics."""
+
+    return {
+        "Accuracy": accuracy_score(y_true, y_pred),
+        "Precision": precision_score(y_true, y_pred, zero_division=0),
+        "Recall": recall_score(y_true, y_pred, zero_division=0),
+        "F1-Score": f1_score(y_true, y_pred, zero_division=0),
+        "ROC-AUC": roc_auc_score(y_true, y_score),
+        "Average Precision": average_precision_score(y_true, y_score),
+    }
+
+
+def evaluate_outreach(
+    y_true,
+    y_score,
+    outreach_capacity=OUTREACH_CAPACITY,
+    random_state=settings.random_state,
+):
+    """
+    Evaluate dropout identification within a fixed outreach capacity.
+    """
+
+    y_true = np.asarray(y_true)
+    y_score = np.asarray(y_score, dtype=float)
+
+    if y_true.ndim != 1 or y_score.ndim != 1:
+        raise ValueError("Targets and scores must be one-dimensional.")
+
+    if len(y_true) != len(y_score):
+        raise ValueError("Targets and scores must have the same length.")
+
+    if not 0 < outreach_capacity <= 1:
+        raise ValueError("Outreach capacity must be between 0 and 1.")
+
+    if not np.isin(y_true, [0, 1]).all():
+        raise ValueError("Target must contain only binary values.")
+
+    if not np.isfinite(y_score).all():
+        raise ValueError("Risk scores must be finite.")
+
+    total_students = len(y_true)
+    total_dropouts = y_true.sum()
+    available_slots = floor(total_students * outreach_capacity)
+
+    if available_slots == 0 or total_dropouts == 0:
+        raise ValueError("Evaluation requires support slots and dropout cases.")
+
+    # Randomly order students before ranking to handle tied scores
+    rng = np.random.default_rng(random_state)
+    shuffled_indices = rng.permutation(total_students)
+
+    # Rank students from highest to lowest predicted risk
+    ranked_indices = shuffled_indices[np.argsort(-y_score[shuffled_indices], kind="stable")]
+
+    # Select students within the available outreach capacity
+    selected_indices = ranked_indices[:available_slots]
+
+    # Calculate outreach outcomes
+    identified_dropouts = int(y_true[selected_indices].sum())
+    missed_dropouts = int(total_dropouts - identified_dropouts)
+
+    # Calculate business metrics
+    recall_at_k = identified_dropouts / total_dropouts
+    precision_at_k = identified_dropouts / available_slots
+    lift_at_k = precision_at_k / y_true.mean()
+
+    return {
+        "Students Selected": available_slots,
+        "Dropouts Identified": identified_dropouts,
+        "Dropouts Missed": missed_dropouts,
+        "Recall@K": recall_at_k,
+        "Precision@K": precision_at_k,
+        "Lift@K": lift_at_k,
+    }
+
+
+def random_outreach_baseline(y_true, outreach_capacity=OUTREACH_CAPACITY):
+    """Expected results when every student has the same chance of selection."""
+    labels = np.asarray(y_true)
+    if labels.ndim != 1 or not np.isin(labels, [0, 1]).all():
+        raise ValueError("Expected one-dimensional binary labels.")
+    if not 0 < outreach_capacity <= 1:
+        raise ValueError("Outreach capacity must be between 0 and 1.")
+    slots = floor(len(labels) * outreach_capacity)
+    if not slots or not labels.sum():
+        raise ValueError("Evaluation requires support slots and dropout cases.")
+    expected = slots * labels.mean()
+    return {
+        "Students Selected": slots,
+        "Dropouts Identified": expected,
+        "Dropouts Missed": labels.sum() - expected,
+        "Recall@K": expected / labels.sum(),
+        "Precision@K": expected / slots,
+        "Lift@K": 1.0,
+    }

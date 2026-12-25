@@ -60,9 +60,33 @@ brew install libomp
 uv sync
 ```
 
-## Project Status
+## Running the experiments
 
-Under development.
+From the repository root, prepare the saved splits and start JupyterLab.
+
+```bash
+uv run python -m edurisk.data.splitting
+uv run jupyter lab
+```
+
+The first run downloads the UCI data if needed. The split command reuses
+existing splits. Run each notebook with the project Python environment.
+
+1. [Data understanding and EDA](notebooks/01_data_understanding_and_eda.ipynb) documents the data audit and split decisions.
+2. [Preprocessing and baselines](notebooks/02_preprocessing_and_baseline.ipynb) explains the seven admission inputs, majority classifier and expected random outreach results.
+3. [Model training and comparison](notebooks/03_model_training_and_comparison.ipynb) fits Logistic Regression, Random Forest and XGBoost and writes validation tables to `reports/metrics/`.
+
+Once the splits exist, notebooks 02 and 03 run independently in fresh kernels.
+Both use the same admission columns and evaluation functions in `src/edurisk/`.
+The test split stays reserved for final evaluation.
+
+The validation experiment ranks students by risk and selects at most 20%
+of the cohort. The primary metric is the fraction of recorded dropout cases
+in that shortlist. The 35% recall target and outreach budget are project
+assumptions. The data cannot establish how many dropouts outreach would prevent.
+
+Run `uv run pytest`, `uv run ruff check .` and `uv run ruff format --check .`
+to check the Python package and tests.
 
 ## Responsible Use
 
