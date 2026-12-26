@@ -1,4 +1,4 @@
-"""Admission-time features for the dropout prediction experiment."""
+"""Prepare the seven details I would have before a student starts attending classes."""
 
 import pandas as pd
 from sklearn.compose import ColumnTransformer
@@ -16,12 +16,14 @@ ADMISSION_FEATURES = [
     "Previous qualification (grade)",
     "Admission grade",
 ]
+# A higher course code doesn't mean a higher grade. Give each category its own column.
 CATEGORICAL_FEATURES = [
     "Application mode",
     "Course",
     "Previous qualification",
 ]
 
+# Application order is a preference, so I want to keep the order of the choices.
 NUMERICAL_FEATURES = [
     "Application order",
     "Previous qualification (grade)",
@@ -34,7 +36,7 @@ BINARY_FEATURES = [
 
 
 def load_development_data() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Read the saved training and validation rows with their original identifiers."""
+    """Load both splits and check that no original row ID appears in both."""
 
     def read_split(path):
         return pd.read_csv(path, index_col=ROW_ID_COLUMN, dtype={ENCODED_TARGET_COLUMN: "int8"})
@@ -51,7 +53,7 @@ def load_development_data() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def build_preprocessor() -> ColumnTransformer:
-    """Create an unfitted transformer for the seven admission inputs."""
+    """Set up the transformations so each training fold can learn its own categories and scales."""
     return ColumnTransformer(
         transformers=[
             ("categorical", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES),

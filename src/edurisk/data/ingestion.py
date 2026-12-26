@@ -1,5 +1,5 @@
 """
-Data ingestion utilities for the EduRisk project.
+Load the student records from UCI the first time and reuse the local CSV after that.
 """
 
 import logging
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__ if __name__ != "__main__" else "edurisk.data
 
 def download_dataset(dataset_id: int) -> pd.DataFrame:
     """
-    Download the student dataset from the UCI ML Repository.
+    Get the features and outcomes from UCI and put them back together by row.
 
     Args:
         dataset_id: Unique identifier of the UCI dataset
@@ -37,6 +37,7 @@ def download_dataset(dataset_id: int) -> pd.DataFrame:
     logger.debug("Feature matrix shape: %s", features.shape)
     logger.debug("Target shape: %s", target.shape)
 
+    # UCI gives me the outcome separately. Keep it with the original 36 columns for the audit.
     df = pd.concat([features, target], axis=1)
     logger.info(
         "Dataset contains %d rows and %d columns",
@@ -49,7 +50,7 @@ def download_dataset(dataset_id: int) -> pd.DataFrame:
 
 def save_raw_dataset(df: pd.DataFrame, file_path: Path) -> None:
     """
-    Save the raw dataset to a CSV file.
+    Write the CSV to a temporary file before replacing the local copy.
 
     Args:
         df: DataFrame containing the downloaded dataset.
@@ -69,6 +70,7 @@ def save_raw_dataset(df: pd.DataFrame, file_path: Path) -> None:
 
     try:
         df.to_csv(temp_path, index=False, encoding="utf-8")
+        # If writing the CSV fails, I still have the previous file to go back to.
         temp_path.replace(file_path)
     finally:
         temp_path.unlink(missing_ok=True)
@@ -78,7 +80,7 @@ def save_raw_dataset(df: pd.DataFrame, file_path: Path) -> None:
 
 def load_raw_dataset(file_path: Path) -> pd.DataFrame:
     """
-    Load the raw student dataset from a CSV file.
+    Read the student records I saved on an earlier run.
 
     Args:
         file_path: Path to the raw dataset.
@@ -102,7 +104,7 @@ def load_raw_dataset(file_path: Path) -> pd.DataFrame:
 
 def ingest_data(dataset_id: int, file_path: Path) -> pd.DataFrame:
     """
-    Obtain, validate and persist the raw student dataset.
+    Check the student records whether they came from the local file or UCI.
 
     Reuse an existing local dataset when available. Otherwise,
     download the dataset from UCI and save it after validation.
@@ -142,7 +144,7 @@ def ingest_data(dataset_id: int, file_path: Path) -> pd.DataFrame:
 
 def main() -> None:
     """
-    Run the EduRisk data ingestion pipeline.
+    Load and check the dataset using the ID and file path from the project settings.
     """
 
     configure_logging()

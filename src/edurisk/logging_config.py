@@ -1,5 +1,5 @@
 """
-Logging configuration for the EduRisk application.
+Use the same log format when running different parts of EduRisk.
 """
 
 import logging
@@ -13,7 +13,7 @@ DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 def configure_logging() -> None:
     """
-    Configure console logging for EduRisk modules.
+    Set the console log level so I can see what happened during a run.
     """
 
     logger = logging.getLogger("edurisk")

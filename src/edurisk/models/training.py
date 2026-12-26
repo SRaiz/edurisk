@@ -1,4 +1,4 @@
-"""Fresh estimators for each experiment. Fitting is explicit in the notebooks."""
+"""Set up the three models I compare using the same seven admission features."""
 
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -10,7 +10,7 @@ from edurisk.features.preprocessing import build_preprocessor
 
 
 def build_model_pipelines() -> dict[str, Pipeline]:
-    """Give each classifier its own unfitted preprocessing pipeline."""
+    """Build a separate pipeline for each model so fitting one leaves the others unchanged."""
     classifiers = {
         "Logistic Regression": LogisticRegression(
             max_iter=1000,

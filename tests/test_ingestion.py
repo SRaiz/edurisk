@@ -1,4 +1,4 @@
-"""Integration tests for the EduRisk data ingestion pipeline."""
+"""Check what happens on the first download and when I run ingestion again."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,7 +19,7 @@ def test_fresh_ingestion(
     mock_uci_dataset: SimpleNamespace,
 ) -> None:
     """
-    Download, validate and persist a new dataset.
+    On the first run I should get a checked copy of the data on disk.
     """
 
     file_path = tmp_path / "raw" / "students.csv"
@@ -56,7 +56,7 @@ def test_cached_ingestion(
     valid_dataset: pd.DataFrame,
 ) -> None:
     """
-    Reuse an existing valid dataset without downloading it.
+    A second run should use the existing CSV without calling UCI again.
     """
 
     file_path = tmp_path / "students.csv"
@@ -79,7 +79,7 @@ def test_invalid_download_is_not_saved(
     mock_uci_dataset: SimpleNamespace,
 ) -> None:
     """
-    Prevent invalid downloaded data from being persisted.
+    If the download fails validation, there should be no new CSV to reuse.
     """
 
     file_path = tmp_path / "students.csv"
@@ -106,7 +106,7 @@ def test_invalid_cached_dataset_is_preserved(
     valid_dataset: pd.DataFrame,
 ) -> None:
     """
-    Reject an invalid local dataset without overwriting it.
+    Keep the invalid local file so I can check what went wrong.
     """
 
     file_path = tmp_path / "students.csv"
@@ -132,7 +132,7 @@ def test_invalid_cached_dataset_is_preserved(
 
 def test_download_failure_does_not_create_file(tmp_path: Path) -> None:
     """
-    Propagate download failures without creating a raw CSV.
+    A failed download should raise the error and leave no partial CSV.
     """
 
     file_path = tmp_path / "students.csv"
@@ -157,7 +157,7 @@ def test_failed_save_preserves_existing_file(
     valid_dataset: pd.DataFrame,
 ) -> None:
     """
-    Preserve existing data and remove temporary files on write failure.
+    If a write fails, only the previous file should remain.
     """
 
     file_path = tmp_path / "students.csv"

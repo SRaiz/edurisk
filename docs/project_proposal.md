@@ -10,7 +10,7 @@ identify students who are at risk of dropping out early enough
 so that universities can reach out to them and provide additional
 academic support.
 
-The question I want to answer is:
+This is the question I keep coming back to.
 
 **Given the information available about a student at the time of
 enrolment, can we predict whether the student is likely to drop
@@ -54,7 +54,7 @@ second semesters.
 
 ## 4. How am I going to approach this problem?
 
-The original dataset has three target classes:
+When I looked at the original Target column, I came across three possible outcomes.
 
 - Dropout
 - Enrolled
@@ -92,7 +92,7 @@ encoding and imputation are fitted only on the training data.
 
 ## 6. Training and Validation Strategy
 
-I am planning to split the dataset into three parts:
+I'll keep three separate groups of students so I can compare models and still have a group left for the final evaluation.
 
 | Dataset    | Percentage |
 |------------|------------|
@@ -105,8 +105,12 @@ of dropout and non-dropout cases across all three sets, assuming
 there is no reliable information available to split students
 chronologically.
 
-The validation set will be used for model comparison and
-hyperparameter tuning.
+My original plan was to use the validation set for both model
+comparison and tuning.
+
+**Update after Notebook 03** — I ended up tuning the models using
+five folds within the training set. I then used the validation set
+to compare the original and tuned versions on the same students.
 
 I will keep the test set untouched until I have finalised my
 model and completed all the experiments.
@@ -145,7 +149,14 @@ resources to reach out to 20% of its students.
 I want to see how many actual dropout cases my model can
 identify within the top 20% of students ranked by predicted risk.
 
-My primary evaluation metric will be Recall@20%.
+I'll use Recall@20% as my main metric. Going back to my example
+of 1,000 students, let's say 300 of them dropped out. If 105 of
+those students were on my list of 200, I would have identified
+105 out of 300 dropout cases. That gives me 35% recall.
+
+I can also look at it from the university's side. Of the 200
+students they contacted, 105 dropped out. That's 52.5% precision
+for the same list.
 
 If we select 20% of students randomly, we would expect to
 identify around 20% of the dropout cases on average.
@@ -156,7 +167,7 @@ at least 35% of the dropout cases within the same 20% capacity.
 These percentages are assumptions I am making for the purpose
 of this project.
 
-I will also evaluate the models using:
+I'll also look at the following measures and the confusion matrix.
 
 - Accuracy
 - Precision
@@ -171,7 +182,10 @@ I will also evaluate the models using:
 Once I have evaluated the models, I want to look at individual
 predictions where the model went wrong.
 
-Some of the questions I want to explore are:
+For example, a student could be just outside my list even though
+their score is very close to that of the last student I picked.
+I want to separate these cases from the ones where the model
+gave a very low score to a student who actually dropped out.
 
 - Are there any common characteristics among students whose
   dropout risk the model failed to identify?
@@ -183,7 +197,7 @@ Some of the questions I want to explore are:
 
 ## 10. Limitations
 
-There are a few limitations that I can already identify:
+These are the limitations I'll need to keep in mind when I interpret the results.
 
 - The dataset comes from a single institution in Portugal, so
   the results may not generalise to other universities or
@@ -203,7 +217,7 @@ use this project as an opportunity to implement some of the
 software engineering concepts that I have learnt throughout
 the course.
 
-I am planning to build:
+These are the parts I plan to work on as the project progresses.
 
 - A reproducible machine learning pipeline.
 - Data validation using Pydantic.

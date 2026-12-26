@@ -1,5 +1,5 @@
 """
-Dataset validation utilities for the EduRisk project.
+Check the file structure first, then the values recorded for each student.
 """
 
 import logging
@@ -58,13 +58,13 @@ EXPECTED_COLUMNS = frozenset(
 
 class DataValidationError(ValueError):
     """
-    Raised when the dataset fails required validation checks.
+    Stop loading the data when a check fails and a warning alone would be unsafe.
     """
 
 
 def validate_structure(df: pd.DataFrame) -> None:
     """
-    Validate dataset dimensions and expected column names.
+    Check for empty data, repeated column names and missing required columns.
 
     Args:
         df: Raw student dataset.
@@ -107,7 +107,7 @@ def validate_structure(df: pd.DataFrame) -> None:
 
 def validate_data_quality(df: pd.DataFrame) -> None:
     """
-    Check the dataset for missing values and duplicate records.
+    Reject missing values and warn about repeated rows so I can check them.
 
     Args:
         df: Raw student dataset.
@@ -137,7 +137,7 @@ def validate_data_quality(df: pd.DataFrame) -> None:
 
 def validate_student_records(df: pd.DataFrame) -> None:
     """
-    Validate individual student records using Pydantic.
+    Check each student's details against the rules in StudentRecord.
 
     Args:
         df: Raw student dataset.
@@ -165,7 +165,7 @@ def validate_student_records(df: pd.DataFrame) -> None:
 
 def validate_dataset(df: pd.DataFrame) -> None:
     """
-    Run all required validation checks on the raw dataset.
+    Check the columns, data quality and student details before using the file.
 
     Args:
         df: Raw student dataset.

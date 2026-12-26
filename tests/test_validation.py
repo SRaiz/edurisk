@@ -1,5 +1,5 @@
 """
-Unit tests for EduRisk dataset validation.
+Check which issues stop the import and which ones only need a warning.
 """
 
 import logging
@@ -18,7 +18,7 @@ from edurisk.data.validation import (
 
 def test_valid_dataset(valid_dataset: pd.DataFrame) -> None:
     """
-    A dataset satisfying the validation rules should pass.
+    Start with the unmodified example to check that it passes.
     """
 
     validate_dataset(valid_dataset)
@@ -26,7 +26,7 @@ def test_valid_dataset(valid_dataset: pd.DataFrame) -> None:
 
 def test_empty_dataset() -> None:
     """
-    An empty dataset should fail structural validation.
+    Column names alone are no use if I have no student rows.
     """
 
     df = pd.DataFrame()
@@ -37,7 +37,7 @@ def test_empty_dataset() -> None:
 
 def test_missing_required_column(valid_dataset: pd.DataFrame) -> None:
     """
-    A missing required column should fail validation.
+    Stop early if a column I rely on is missing.
     """
 
     df = valid_dataset.drop(columns=["Admission grade"])
@@ -48,7 +48,7 @@ def test_missing_required_column(valid_dataset: pd.DataFrame) -> None:
 
 def test_duplicate_column_names(valid_dataset: pd.DataFrame) -> None:
     """
-    Duplicate column names should fail structural validation.
+    Two columns with the same name would make feature selection ambiguous.
     """
 
     df = pd.concat(
@@ -62,7 +62,7 @@ def test_duplicate_column_names(valid_dataset: pd.DataFrame) -> None:
 
 def test_missing_values(valid_dataset: pd.DataFrame) -> None:
     """
-    Missing values should fail data quality validation.
+    Catch missing entries before I start preparing the data.
     """
 
     valid_dataset.loc[0, "Admission grade"] = float("nan")
@@ -93,7 +93,7 @@ def test_invalid_student_record(
     invalid_value: int | float | str,
 ) -> None:
     """
-    Invalid student attributes should fail schema validation.
+    Check that the student record rules catch values outside the allowed range.
     """
 
     valid_dataset.loc[0, column] = invalid_value
@@ -107,7 +107,7 @@ def test_duplicate_records_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """
-    Duplicate records should generate a warning.
+    Flag repeated records so I can look at them before deciding what to keep.
     """
 
     df = pd.concat(
@@ -126,7 +126,7 @@ def test_unexpected_column_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """
-    Unexpected columns should generate a warning.
+    An extra column is worth checking even if the required ones are present.
     """
 
     valid_dataset["Unexpected column"] = 1
@@ -142,7 +142,7 @@ def test_unexpected_row_count_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     """
-    Unexpected dataset size should generate a warning.
+    Warn me if the number of students changes when I download the file again.
     """
 
     with caplog.at_level(logging.WARNING):
@@ -170,7 +170,7 @@ def test_valid_boundary_values(
     valid_value: int | float | str,
 ) -> None:
     """
-    Values at permitted boundaries should pass validation.
+    The lowest and highest allowed values should both pass.
     """
 
     valid_dataset.loc[0, column] = valid_value

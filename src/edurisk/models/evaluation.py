@@ -1,4 +1,4 @@
-"""Classification and fixed-capacity outreach metrics."""
+"""Compare the predictions for all students and the list I can actually contact."""
 
 from math import floor
 
@@ -19,7 +19,11 @@ TARGET_RECALL = 0.35
 
 
 def evaluate_classification(y_true, y_pred, y_score):
-    """Calculate classification and ranking metrics."""
+    """Use the predicted classes for accuracy, precision, recall and F1.
+
+    ROC-AUC and Average Precision use the dropout scores so students with the
+    same predicted class can still have different places in the ranking.
+    """
 
     return {
         "Accuracy": accuracy_score(y_true, y_pred),
@@ -38,7 +42,11 @@ def evaluate_outreach(
     random_state=settings.random_state,
 ):
     """
-    Evaluate dropout identification within a fixed outreach capacity.
+    Count the dropout cases among the students with the highest scores.
+
+    For example, with 664 students and a 20% limit, I can select 132 students.
+    Recall compares the cases I found with all dropout cases. Precision compares
+    the same count with the 132 students I selected.
     """
 
     y_true = np.asarray(y_true)
@@ -66,21 +74,22 @@ def evaluate_outreach(
     if available_slots == 0 or total_dropouts == 0:
         raise ValueError("Evaluation requires support slots and dropout cases.")
 
-    # Randomly order students before ranking to handle tied scores
+    # If two students have the same score and I have one place left, the order in the CSV
+    # shouldn't decide who gets it. Using a seed lets me repeat the same tie break.
     rng = np.random.default_rng(random_state)
     shuffled_indices = rng.permutation(total_students)
 
-    # Rank students from highest to lowest predicted risk
+    # A stable sort keeps the shuffled order for students who have the same score.
     ranked_indices = shuffled_indices[np.argsort(-y_score[shuffled_indices], kind="stable")]
 
-    # Select students within the available outreach capacity
+    # Stop once all the places are filled, even if the next student has the same score.
     selected_indices = ranked_indices[:available_slots]
 
-    # Calculate outreach outcomes
+    # Now I can check the actual outcomes of the students who made the list.
     identified_dropouts = int(y_true[selected_indices].sum())
     missed_dropouts = int(total_dropouts - identified_dropouts)
 
-    # Calculate business metrics
+    # The numerator is the same. What changes is the group I am comparing it with.
     recall_at_k = identified_dropouts / total_dropouts
     precision_at_k = identified_dropouts / available_slots
     lift_at_k = precision_at_k / y_true.mean()
@@ -96,7 +105,7 @@ def evaluate_outreach(
 
 
 def random_outreach_baseline(y_true, outreach_capacity=OUTREACH_CAPACITY):
-    """Expected results when every student has the same chance of selection."""
+    """Work out the average number of cases I would find by picking students at random."""
     labels = np.asarray(y_true)
     if labels.ndim != 1 or not np.isin(labels, [0, 1]).all():
         raise ValueError("Expected one-dimensional binary labels.")

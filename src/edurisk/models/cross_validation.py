@@ -1,5 +1,5 @@
 """
-Cross-validation utilities for evaluating student dropout models.
+Compare models on the same groups of students across folds.
 """
 
 import pandas as pd
@@ -21,7 +21,7 @@ def evaluate_cv_model(
     outreach_capacity=OUTREACH_CAPACITY,
 ):
     """
-    Evaluate a model pipeline across predefined cross-validation folds.
+    Fit on one part of the training data and score the students left out in each fold.
 
     Returns a DataFrame containing classification and outreach
     metrics for each evaluation fold.
@@ -29,28 +29,28 @@ def evaluate_cv_model(
     rows = []
 
     for fold, (fit_idx, check_idx) in enumerate(folds, start=1):
-        # Create a fresh, unfitted pipeline
+        # Start again for each fold. Even the encoder and scaler need to learn from this fold only.
         model = clone(pipeline)
 
-        # Fit the pipeline on the training fold
+        # The splitter gives me row positions. The index still contains the original row IDs.
         model.fit(X.iloc[fit_idx], y.iloc[fit_idx])
 
-        # Extract the evaluation fold
+        # These students were left out when I fitted the pipeline above.
         X_check = X.iloc[check_idx]
         y_check = y.iloc[check_idx]
 
-        # Generate predictions and dropout probabilities
+        # I need the classes for accuracy and the dropout scores to decide whom to contact first.
         predictions = model.predict(X_check)
         scores = model.predict_proba(X_check)[:, 1]
 
-        # Calculate classification metrics
+        # How well did I predict the outcomes for this whole group?
         classification = evaluate_classification(
             y_check,
             predictions,
             scores,
         )
 
-        # Calculate business metrics
+        # How many dropout cases did I find within the places available for this group?
         outreach = evaluate_outreach(
             y_check,
             scores,

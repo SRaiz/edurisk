@@ -1,5 +1,5 @@
 """
-Target transformation and dataset splitting utilities
+Create the three files I use across notebooks and keep the original student row IDs.
 """
 
 import logging
@@ -30,7 +30,7 @@ TARGET_MAPPING = {
 @dataclass(frozen=True)
 class DatasetSplits:
     """
-    Data class for training, validation and test datasets.
+    Keep the features and outcomes together for each of the three groups.
     """
 
     X_train: pd.DataFrame
@@ -45,7 +45,7 @@ class DatasetSplits:
 
 def encode_target(target: pd.Series) -> pd.Series:
     """
-    Convert student outcomes into a binary dropout target.
+    Record whether the student had dropped out by the time the outcome was recorded.
     Dropout is encoded as 1. Graduate and Enrolled are encoded
     as 0 based on their recorded status at the observation point.
 
@@ -81,7 +81,7 @@ def split_dataset(
     config: Settings,
 ) -> DatasetSplits:
     """
-    Create reproducible stratified training, validation and test splits.
+    Split the students twice and keep a similar dropout rate in each group.
 
     Args:
         X: Feature matrix containing the original student features.
@@ -113,7 +113,7 @@ def split_dataset(
     if y.isna().any() or set(y.unique()) != {0, 1}:
         raise DataValidationError("Target must contain both binary classes without missing values.")
 
-    # Split into training and temporary holdout dataset
+    # I need 15% for validation and 15% for testing by default, so I set aside 30% first.
     X_train, X_temp, y_train, y_temp = train_test_split(
         X,
         y,
@@ -122,7 +122,8 @@ def split_dataset(
         stratify=y,
     )
 
-    # Split the temporary holdout into validation and test datasets
+    # Now I only have those 30% of the rows left. To get 15% of the original data for testing,
+    # I need half of this group. The settings work out the ratio if I change either size.
     X_val, X_test, y_val, y_test = train_test_split(
         X_temp,
         y_temp,
@@ -152,14 +153,14 @@ def prepare_split_for_storage(
     y: pd.Series,
 ) -> pd.DataFrame:
     """
-    Combine features and target while preserving original row indices.
+    Put each student's outcome back alongside their features before saving the CSV.
 
     Args:
         X: Feature matrix for an individual dataset split.
         y: Corresponding encoded target.
 
     Returns:
-        A DataFrame ready for persistence.
+        A DataFrame indexed by the original row ID.
 
     Raises:
         DataValidationError: If features and target are inconsistent.
@@ -198,8 +199,8 @@ def save_dataset_splits(
     output_dir: Path,
 ) -> None:
     """
-    Persist training, validation and test datasets.
-    Existing splits are protected against accidental overwriting.
+    Save the three CSV files together once all three are ready.
+    If the folder already exists, keep the splits used in the earlier experiments.
 
     Args:
         splits: DatasetSplits containing all three partitions.
@@ -249,7 +250,7 @@ def save_dataset_splits(
 
 def main() -> None:
     """
-    Create and persist reproducible dataset splits.
+    Reuse the saved splits if all three files are present, otherwise check the folder.
     """
 
     configure_logging()

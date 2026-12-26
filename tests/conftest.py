@@ -1,5 +1,5 @@
 """
-Shared Pytest fixtures for the EduRisk test suite.
+Small examples I can reuse without downloading the UCI file for every test.
 """
 
 from types import SimpleNamespace
@@ -13,7 +13,7 @@ from edurisk.data.validation import EXPECTED_COLUMNS
 @pytest.fixture
 def valid_dataset() -> pd.DataFrame:
     """
-    Create a small dataset satisfying the current validation rules.
+    Start with valid records so each test can change just the field it needs.
     """
 
     data = {column: [0, 0] for column in sorted(EXPECTED_COLUMNS)}
@@ -37,7 +37,7 @@ def valid_dataset() -> pd.DataFrame:
 @pytest.fixture
 def mock_uci_dataset(valid_dataset: pd.DataFrame) -> SimpleNamespace:
     """
-    Create a mock UCI response containing features and target.
+    Return features and outcomes separately, just as UCI does.
     """
 
     features = valid_dataset.drop(columns=["Target"])

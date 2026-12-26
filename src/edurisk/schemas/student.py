@@ -1,5 +1,5 @@
 """
-Pydantic schemas for validating raw student records.
+Rules for checking the original student details before I encode the outcome.
 """
 
 from typing import Literal
@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 class StudentRecord(BaseModel):
     """
-    Validate selected fields from the raw student dataset.
+    Check the fields where I know the permitted values or ranges from the data dictionary.
     """
 
     model_config = ConfigDict(
@@ -19,7 +19,7 @@ class StudentRecord(BaseModel):
         hide_input_in_errors=True,
     )
 
-    # Application information
+    # Check the application and attendance details against the codes used in the file.
     application_order: int = Field(
         alias="Application order",
         ge=0,
@@ -32,7 +32,7 @@ class StudentRecord(BaseModel):
         le=1,
     )
 
-    # Academic information
+    # Both grades use the original 0 to 200 scale. I check them before scaling.
     previous_qualification_grade: float = Field(
         alias="Previous qualification (grade)",
         ge=0,
@@ -45,7 +45,7 @@ class StudentRecord(BaseModel):
         le=200,
     )
 
-    # Student information
+    # Other student details I check even if I leave them out of the model.
     age_at_enrollment: int = Field(
         alias="Age at enrollment",
         gt=0,
@@ -63,7 +63,7 @@ class StudentRecord(BaseModel):
         le=1,
     )
 
-    # Target variable
+    # At this stage I still have the three original outcomes from UCI.
     target: Literal["Dropout", "Graduate", "Enrolled"] = Field(
         alias="Target",
     )

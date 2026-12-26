@@ -1,4 +1,4 @@
-"""Regression checks for the admission and outreach experiments."""
+"""Check the inputs to each pipeline and how I count the students selected for outreach."""
 
 import numpy as np
 import pandas as pd
