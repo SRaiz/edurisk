@@ -1,0 +1,27 @@
+{
+  "status": "provisional",
+  "model": "Random Forest",
+  "version": "Tuned",
+  "parameter_overrides": {
+    "classifier__max_depth": null,
+    "classifier__min_samples_leaf": 5
+  },
+  "features": [
+    "Application mode",
+    "Application order",
+    "Course",
+    "Daytime/evening attendance",
+    "Previous qualification",
+    "Previous qualification (grade)",
+    "Admission grade"
+  ],
+  "random_state": 42,
+  "outreach_capacity": 0.2,
+  "target_recall": 0.35,
+  "cv_mean_recall": 0.357134155626618,
+  "folds_meeting_target": 2,
+  "fold_count": 5,
+  "validation_recall": 0.38317757009345793,
+  "validation_cases_identified": 82,
+  "validation_support_slots": 132
+}
