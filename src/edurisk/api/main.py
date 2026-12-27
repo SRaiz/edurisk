@@ -11,9 +11,10 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from edurisk.api.routes import health, model
+from edurisk.api.routes import health, model, outreach, prediction
 from edurisk.logging_config import configure_logging
 from edurisk.models.persistence import load_model_metadata, load_pipeline
+from edurisk.schemas.model import ModelInfo
 
 # Use the logging configuration I created earlier so that the API
 # follows the same logging format as the rest of the project.
@@ -43,11 +44,14 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         # I also need the information saved alongside the model
         # so that I can make it available through the API.
         logger.info("Loading the model metadata.")
-        metadata = load_model_metadata()
+
+        # A file can contain valid JSON and still be missing the training row count.
+        # Check every field the endpoint needs before I report the API as healthy.
+        metadata = ModelInfo.model_validate(load_model_metadata())
 
         # Make sure the admission features recorded in the metadata
         # are the same ones the trained pipeline expects.
-        if list(pipeline.feature_names_in_) != metadata["features"]:
+        if list(pipeline.feature_names_in_) != metadata.features:
             raise ValueError("Model features do not match the saved metadata.")
 
         # Keep both resources available for the API endpoints once
@@ -88,7 +92,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Register the health check and model information endpoints
-# with the main application.
+# Register the health, model information prediction and outreach routes with the application.
 app.include_router(health.router)
 app.include_router(model.router)
+app.include_router(prediction.router)
+app.include_router(outreach.router)

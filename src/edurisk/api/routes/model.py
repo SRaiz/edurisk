@@ -5,6 +5,8 @@ through the EduRisk API.
 
 from fastapi import APIRouter, HTTPException, Request, status
 
+from edurisk.schemas.model import ModelInfo
+
 # Keep all model-related endpoints together under the same URL
 # prefix and the same section in the API documentation.
 router = APIRouter(
@@ -14,7 +16,7 @@ router = APIRouter(
 
 
 @router.get("/info")
-def get_model_info(request: Request) -> dict:
+def get_model_info(request: Request) -> ModelInfo:
     """
     Return information about the model currently being used
     to generate student dropout predictions.
@@ -33,16 +35,5 @@ def get_model_info(request: Request) -> dict:
             detail="The model metadata is unavailable.",
         )
 
-    # Return the information someone using the API would need
-    # without exposing all the training parameters.
-    return {
-        "model_name": metadata["model"],
-        "model_version": metadata["version"],
-        "training_students": metadata["training_rows"],
-        "number_of_features": len(metadata["features"]),
-        "features": metadata["features"],
-        "target": metadata["target"],
-        "positive_class": metadata["positive_class"],
-        "outreach_capacity": metadata["outreach_capacity"],
-        "target_recall": metadata["target_recall"],
-    }
+    # I already checked the metadata at startup, so I can return it directly.
+    return metadata
