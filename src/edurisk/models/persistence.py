@@ -14,10 +14,17 @@ MODEL_DIR = settings.artifacts_dir / "models"
 
 def save_pipeline(pipeline: Pipeline, metadata: dict, directory: Path = MODEL_DIR) -> Path:
     """Keep the fitted encoder and scaler with the classifier for future predictions."""
+    # I want to catch an unfitted pipeline before I overwrite the model I saved earlier.
     check_is_fitted(pipeline)
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "dropout_pipeline.joblib"
+
+    # I'll check that I can write the settings as JSON before saving either file.
+    # This way I can look up the features and library versions without loading the model.
     description = json.dumps(metadata, indent=2, allow_nan=False)
+
+    # Saving the preprocessing steps too means a new batch of students will use
+    # the same course categories and grade scaling I learnt during training.
     joblib.dump(pipeline, path, compress=3)
     (directory / "model_metadata.json").write_text(description + "\n", encoding="utf-8")
     return path
@@ -26,5 +33,6 @@ def save_pipeline(pipeline: Pipeline, metadata: dict, directory: Path = MODEL_DI
 def load_pipeline(directory: Path = MODEL_DIR) -> Pipeline:
     """Only load a trusted local Joblib file. Loading one can execute code."""
     pipeline = joblib.load(directory / "dropout_pipeline.joblib")
+    # Check the copy I loaded from disk before I use it for any predictions.
     check_is_fitted(pipeline)
     return pipeline

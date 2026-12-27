@@ -56,13 +56,14 @@ def rank_students_by_risk(
     if not np.isfinite(y_score).all():
         raise ValueError("Risk scores must be finite.")
 
-    # Let's shuffle the row positions first so students with the same
-    # score don't get prioritised based on their order in the dataset
+    # If two students have the same score and I have one place left, the order
+    # in the CSV shouldn't decide who gets it. The seed lets me repeat the draw.
     rng = np.random.default_rng(random_state)
 
     shuffled_indices = rng.permutation(len(y_score))
 
-    # A stable sort preserves the shuffled order for identical scores
+    # Sorting the negative scores puts the highest risk first. A stable sort
+    # keeps the order I just drew whenever two scores are equal.
     ranked_indices = shuffled_indices[
         np.argsort(
             -y_score[shuffled_indices],
@@ -112,9 +113,8 @@ def evaluate_outreach(
     if available_slots == 0 or total_dropouts == 0:
         raise ValueError("Evaluation requires support slots and dropout cases.")
 
-    # If two students have the same score and I have one place left, the order in the CSV
-    # shouldn't decide who gets it. Using a seed lets me repeat the same tie break.
-    # Use the same ranking logic for model evaluation and student-level analysis
+    # I use the same ranking here and in the error analysis so the students
+    # I count as identified are the ones I see on the outreach list.
     ranked_indices = rank_students_by_risk(
         y_score,
         random_state=random_state,
