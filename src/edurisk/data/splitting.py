@@ -249,29 +249,13 @@ def save_dataset_splits(
 
 
 def main() -> None:
-    """
-    Reuse the saved splits if all three files are present, otherwise check the folder.
-    """
-
+    """Check existing files against the split I would get with the current settings."""
     configure_logging()
-
-    if settings.splits_dir.exists():
-        expected_files = (
-            settings.train_data_path,
-            settings.validation_data_path,
-            settings.test_data_path,
+    paths = (settings.train_data_path, settings.validation_data_path, settings.test_data_path)
+    if settings.splits_dir.exists() and not all(path.is_file() for path in paths):
+        raise DataValidationError(
+            "Incomplete split directory. Expected train.csv, validation.csv and test.csv."
         )
-
-        if not all(path.is_file() for path in expected_files):
-            raise DataValidationError(
-                "Existing split directory is incomplete. "
-                "Expected train.csv, validation.csv and test.csv."
-            )
-
-        logger.info("Existing dataset splits found. Skipping generation.")
-        return
-
-    logger.info("Starting dataset preparation.")
 
     df = ingest_data(
         dataset_id=settings.dataset_id,
@@ -286,6 +270,28 @@ def main() -> None:
         y=y,
         config=settings,
     )
+
+    if settings.splits_dir.exists():
+        # A file can still exist after someone removes a row or changes the seed.
+        # Comparing each row with the original split also checks IDs, order and labels.
+        expected = (
+            (splits.X_train, splits.y_train),
+            (splits.X_val, splits.y_val),
+            (splits.X_test, splits.y_test),
+        )
+        for path, (features, target) in zip(paths, expected, strict=True):
+            reference = prepare_split_for_storage(features, target)
+            try:
+                saved = pd.read_csv(path, index_col=ROW_ID_COLUMN)
+                pd.testing.assert_frame_equal(saved, reference, check_dtype=False, check_exact=True)
+            except (ValueError, AssertionError, KeyError) as error:
+                raise DataValidationError(
+                    f"{path.name} does not match the raw data and current split settings. "
+                    "Check the source and settings before regenerating. No files were replaced."
+                ) from error
+
+        logger.info("Verified all three existing splits. Skipping generation.")
+        return
 
     save_dataset_splits(
         splits=splits,

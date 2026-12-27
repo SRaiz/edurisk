@@ -1,5 +1,6 @@
 """
-Keep the paths, split sizes and random seed in one place for all three notebooks.
+I keep the paths, split sizes and random seed here so the notebooks,
+training code and API can use the same settings.
 """
 
 from pathlib import Path

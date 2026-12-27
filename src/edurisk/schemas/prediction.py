@@ -9,9 +9,36 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    ValidationInfo,
     computed_field,
     field_validator,
 )
+
+# I use the published codes so a valid course can still be submitted even
+# if it didn't appear in the training split. Source: https://doi.org/10.24432/C5MC89
+ADMISSION_CODES = {
+    "application_mode": [1, 2, 5, 7, 10, 15, 16, 17, 18, 26, 27, 39, 42, 43, 44, 51, 53, 57],
+    "course": [
+        33,
+        171,
+        8014,
+        9003,
+        9070,
+        9085,
+        9119,
+        9130,
+        9147,
+        9238,
+        9254,
+        9500,
+        9556,
+        9670,
+        9773,
+        9853,
+        9991,
+    ],
+    "previous_qualification": [1, 2, 3, 4, 5, 6, 9, 10, 12, 14, 15, 19, 38, 39, 40, 42, 43],
+}
 
 MAX_BATCH_SIZE = 1_000
 StudentId = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -28,17 +55,33 @@ class PredictionRequest(BaseModel):
 
     # The API uses short field names. When I prepare the DataFrame, I need the
     # exact column names I used when training the pipeline in Notebook 05.
-    application_mode: int = Field(ge=0, serialization_alias="Application mode")
+    application_mode: int = Field(
+        json_schema_extra={"enum": ADMISSION_CODES["application_mode"]},
+        serialization_alias="Application mode",
+    )
     application_order: int = Field(ge=0, le=9, serialization_alias="Application order")
-    course: int = Field(ge=0, serialization_alias="Course")
+    course: int = Field(
+        json_schema_extra={"enum": ADMISSION_CODES["course"]}, serialization_alias="Course"
+    )
     attendance: int = Field(ge=0, le=1, serialization_alias="Daytime/evening attendance")
-    previous_qualification: int = Field(ge=0, serialization_alias="Previous qualification")
+    previous_qualification: int = Field(
+        json_schema_extra={"enum": ADMISSION_CODES["previous_qualification"]},
+        serialization_alias="Previous qualification",
+    )
 
     # Both grades are on the original 0 to 200 scale. The pipeline takes care of scaling.
     previous_qualification_grade: float = Field(
         ge=0, le=200, serialization_alias="Previous qualification (grade)"
     )
     admission_grade: float = Field(ge=0, le=200, serialization_alias="Admission grade")
+
+    @field_validator(*ADMISSION_CODES)
+    @classmethod
+    def check_admission_code(cls, value: int, info: ValidationInfo) -> int:
+        codes = ADMISSION_CODES[info.field_name]
+        if value not in codes:
+            raise ValueError(f"Unknown code for {info.field_name}. Choose one of {codes}.")
+        return value
 
 
 class PredictionResponse(BaseModel):

@@ -2,12 +2,9 @@
 Rank a scored group for outreach without needing to know the actual outcomes.
 """
 
-from decimal import Decimal
-from math import floor
-
 import pandas as pd
 
-from edurisk.models.evaluation import rank_students_by_risk
+from edurisk.models.evaluation import calculate_available_slots, rank_students_by_risk
 
 
 def rank_for_outreach(predictions: pd.DataFrame, capacity: float) -> pd.DataFrame:
@@ -17,12 +14,7 @@ def rank_for_outreach(predictions: pd.DataFrame, capacity: float) -> pd.DataFram
     The predicted class can be 0 even for the student with the highest score.
     I therefore keep both classes in the ranking.
     """
-    if not 0 < capacity <= 1:
-        raise ValueError("Outreach capacity must be greater than 0 and at most 1.")
-
-    # Round down to stay within the limit. Decimal keeps a calculation such as
-    # 100 students at 29% from losing a place to floating point rounding.
-    slots = floor(len(predictions) * Decimal(str(capacity)))
+    slots = calculate_available_slots(len(predictions), capacity)
 
     # Reuse the tie-breaking rule from Notebook 04. It returns row positions,
     # so I use iloc to move each score and its student ID together.

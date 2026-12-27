@@ -1,7 +1,7 @@
 [project]
 name = "edurisk"
 version = "0.1.0"
-description = "An end-to-end machine learning system for early student dropout risk prediction with explainable ML, FastAPI and FastMCP."
+description = "Predicting student dropout risk at enrolment and prioritising outreach with machine learning and FastAPI."
 readme = "README.md"
 authors = [
     { name = "Sidharth Raizada", email = "sidharthraizada07@gmail.com" }
@@ -9,7 +9,6 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.3",
-    "fastmcp>=4.2.10",
     "joblib>=1.6.0",
     "numpy>=2.5.5",
     "pandas>=3.1.2",

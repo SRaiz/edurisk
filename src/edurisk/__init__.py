@@ -1,4 +1,1 @@
-def main() -> None:
-    """
-    EduRisk - Early student dropout risk prediction system.
-    """
+"""EduRisk predicts student dropout risk at enrolment to help prioritise outreach."""

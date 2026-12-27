@@ -229,6 +229,16 @@ These are the parts I plan to work on as the project progresses.
 - Continuous integration using GitHub Actions.
 - A documented GitHub repository and a final project report.
 
+### What I completed for this submission
+
+I trained and compared three models, checked which students I missed and
+saved the final pipeline. I also built a FastAPI application so that I could
+try out a single admission profile or prepare an outreach list for a group.
+
+I wrote tests for data ingestion, validation and parts of the modelling
+pipeline. I have left the FastMCP server, GitHub Actions and further test
+coverage for a later version.
+
 ## 12. Expected Outcome
 
 By the end of this project, I want to understand whether the

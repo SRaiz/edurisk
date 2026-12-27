@@ -1,5 +1,8 @@
-"""Compare the predictions for all students and the list I can actually contact."""
+"""
+Compare the predictions for all students and the list I can actually contact.
+"""
 
+from decimal import Decimal
 from math import floor
 
 import numpy as np
@@ -18,8 +21,23 @@ OUTREACH_CAPACITY = 0.20
 TARGET_RECALL = 0.35
 
 
+def calculate_available_slots(total_students: int, outreach_capacity: float) -> int:
+    """
+    Round down so the number of students selected stays within the outreach limit.
+    """
+    if total_students < 0:
+        raise ValueError("The number of students cannot be negative.")
+    if not 0 < outreach_capacity <= 1:
+        raise ValueError("Outreach capacity must be greater than 0 and at most 1.")
+
+    # At 29% I should have 29 places for 100 students. Multiplying floats
+    # gives 28.999... here, which would cost me one place when I round down.
+    return floor(total_students * Decimal(str(outreach_capacity)))
+
+
 def evaluate_classification(y_true, y_pred, y_score):
-    """Use the predicted classes for accuracy, precision, recall and F1.
+    """
+    Use the predicted classes for accuracy, precision, recall and F1.
 
     ROC-AUC and Average Precision use the dropout scores so students with the
     same predicted class can still have different places in the ranking.
@@ -83,9 +101,8 @@ def evaluate_outreach(
     """
     Count the dropout cases among the students with the highest scores.
 
-    For example, with 664 students and a 20% limit, I can select 132 students.
-    Recall compares the cases I found with all dropout cases. Precision compares
-    the same count with the 132 students I selected.
+    For recall I divide the cases I found by all the dropout cases in this group.
+    For precision I divide the same count by the number of students on my list.
     """
 
     y_true = np.asarray(y_true)
@@ -97,9 +114,6 @@ def evaluate_outreach(
     if len(y_true) != len(y_score):
         raise ValueError("Targets and scores must have the same length.")
 
-    if not 0 < outreach_capacity <= 1:
-        raise ValueError("Outreach capacity must be between 0 and 1.")
-
     if not np.isin(y_true, [0, 1]).all():
         raise ValueError("Target must contain only binary values.")
 
@@ -108,7 +122,7 @@ def evaluate_outreach(
 
     total_students = len(y_true)
     total_dropouts = y_true.sum()
-    available_slots = floor(total_students * outreach_capacity)
+    available_slots = calculate_available_slots(total_students, outreach_capacity)
 
     if available_slots == 0 or total_dropouts == 0:
         raise ValueError("Evaluation requires support slots and dropout cases.")
@@ -150,10 +164,8 @@ def random_outreach_baseline(y_true, outreach_capacity=OUTREACH_CAPACITY):
 
     if labels.ndim != 1 or not np.isin(labels, [0, 1]).all():
         raise ValueError("Expected one-dimensional binary labels.")
-    if not 0 < outreach_capacity <= 1:
-        raise ValueError("Outreach capacity must be between 0 and 1.")
 
-    slots = floor(len(labels) * outreach_capacity)
+    slots = calculate_available_slots(len(labels), outreach_capacity)
 
     if not slots or not labels.sum():
         raise ValueError("Evaluation requires support slots and dropout cases.")

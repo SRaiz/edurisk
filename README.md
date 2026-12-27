@@ -38,6 +38,10 @@ before anyone used this list to decide whom to contact.
 
 [Run the API locally](#running-edurisk-locally) · [Try the examples](#trying-the-api) · [Read the final results](reports/metrics/12_final_test_results.json)
 
+I saved two charts from Notebook 05 so I could compare the
+[final outreach results](reports/figures/16_final_test_performance.png)
+and see [which groups I missed](reports/figures/17_final_test_recall_by_group.png).
+
 ## Dataset
 
 Predict Students' Dropout and Academic Success
@@ -122,8 +126,11 @@ uv run python -m edurisk.data.splitting
 uv run jupyter lab
 ```
 
-The split command downloads the data from UCI if needed. It reuses the saved
-training, validation and test CSV files when all three are present.
+The split command downloads the data from UCI if needed. On repeat runs it
+checks the three saved CSVs against the raw data and current split settings.
+If any file is missing or different, it stops without replacing the splits.
+Check the raw data and settings first. If you intend to start a new experiment,
+move the existing `data/processed/splits` folder aside before running the command again.
 
 **Run Notebook 05 from top to bottom using the project environment before
 starting the API.** The trained model and raw data stay out of Git. I've
@@ -190,8 +197,9 @@ The model predicted class 0 and gave this student a dropout score of about 12.29
 }
 ```
 
-Use the original numeric codes for application mode, course and previous
-qualification. Application order runs from 0 to 9, attendance is 0 or 1,
+Use the [UCI codes](https://doi.org/10.24432/C5MC89) for application mode, course
+and previous qualification. Swagger lists the accepted values under **Schemas**.
+An unknown code returns HTTP 422 for the entire request. Application order runs from 0 to 9, attendance is 0 or 1,
 and both grades are on the original 0 to 200 scale. I left the scaling
 and encoding inside the [pipeline](src/edurisk/features/preprocessing.py).
 
