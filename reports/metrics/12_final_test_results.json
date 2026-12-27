@@ -1,0 +1,139 @@
+{
+  "model": {
+    "model": "Random Forest",
+    "version": "Tuned",
+    "features": [
+      "Application mode",
+      "Application order",
+      "Course",
+      "Daytime/evening attendance",
+      "Previous qualification",
+      "Previous qualification (grade)",
+      "Admission grade"
+    ],
+    "training_rows": 3760,
+    "parameters": {
+      "bootstrap": true,
+      "categorical_features": null,
+      "ccp_alpha": 0.0,
+      "class_weight": null,
+      "criterion": "gini",
+      "max_depth": null,
+      "max_features": "sqrt",
+      "max_leaf_nodes": null,
+      "max_samples": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 5,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "monotonic_cst": null,
+      "n_estimators": 300,
+      "n_jobs": -1,
+      "oob_score": false,
+      "random_state": 42,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "outreach_capacity": 0.2,
+    "target_recall": 0.35,
+    "target": "Dropout",
+    "positive_class": 1,
+    "versions": {
+      "python": "3.12.5",
+      "sklearn": "1.10.0",
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "joblib": "1.6.0"
+    }
+  },
+  "test_students": 664,
+  "dropouts": 213,
+  "classification": {
+    "Accuracy": 0.7274096385542169,
+    "Precision": 0.6428571428571429,
+    "Recall": 0.3380281690140845,
+    "F1-Score": 0.4430769230769231,
+    "ROC-AUC": 0.7629576423805211,
+    "Average Precision": 0.6035999995200793
+  },
+  "outreach": {
+    "Students Selected": 132,
+    "Dropouts Identified": 86,
+    "Dropouts Missed": 127,
+    "Recall@K": 0.40375586854460094,
+    "Precision@K": 0.6515151515151515,
+    "Lift@K": 2.031014369042538
+  },
+  "expected_random": {
+    "Students Selected": 132,
+    "Dropouts Identified": 42.3433734939759,
+    "Dropouts Missed": 170.6566265060241,
+    "Recall@K": 0.19879518072289157,
+    "Precision@K": 0.3207831325301205,
+    "Lift@K": 1.0
+  },
+  "minimum_cases": 75,
+  "met_target": true,
+  "groups": [
+    {
+      "Group": "Age",
+      "Value": "Under 20",
+      "Students": 300,
+      "Selected": 9,
+      "Dropouts": 46,
+      "Identified": 3,
+      "Missed": 43,
+      "Recall": 0.0652173913
+    },
+    {
+      "Group": "Age",
+      "Value": "20\u201324",
+      "Students": 186,
+      "Selected": 21,
+      "Dropouts": 55,
+      "Identified": 12,
+      "Missed": 43,
+      "Recall": 0.2181818182
+    },
+    {
+      "Group": "Age",
+      "Value": "25\u201334",
+      "Students": 103,
+      "Selected": 61,
+      "Dropouts": 67,
+      "Identified": 45,
+      "Missed": 22,
+      "Recall": 0.671641791
+    },
+    {
+      "Group": "Age",
+      "Value": "35+",
+      "Students": 75,
+      "Selected": 41,
+      "Dropouts": 45,
+      "Identified": 26,
+      "Missed": 19,
+      "Recall": 0.5777777778
+    },
+    {
+      "Group": "Gender code",
+      "Value": 0,
+      "Students": 436,
+      "Selected": 57,
+      "Dropouts": 110,
+      "Identified": 31,
+      "Missed": 79,
+      "Recall": 0.2818181818
+    },
+    {
+      "Group": "Gender code",
+      "Value": 1,
+      "Students": 228,
+      "Selected": 75,
+      "Dropouts": 103,
+      "Identified": 55,
+      "Missed": 48,
+      "Recall": 0.5339805825
+    }
+  ]
+}

@@ -35,6 +35,44 @@ def evaluate_classification(y_true, y_pred, y_score):
     }
 
 
+def rank_students_by_risk(
+    y_score,
+    random_state=settings.random_state,
+):
+    """
+    Return student row positions from highest to lowest predicted dropout risk.
+
+    If two students have the same score, I don't want their original
+    position in the dataset to decide who gets selected for outreach.
+
+    Shuffling the student positions using a fixed random state allows
+    me to handle tied scores consistently across experiments.
+    """
+    y_score = np.asarray(y_score, dtype=float)
+
+    if y_score.ndim != 1:
+        raise ValueError("Risk scores must be one-dimensional.")
+
+    if not np.isfinite(y_score).all():
+        raise ValueError("Risk scores must be finite.")
+
+    # Let's shuffle the row positions first so students with the same
+    # score don't get prioritised based on their order in the dataset
+    rng = np.random.default_rng(random_state)
+
+    shuffled_indices = rng.permutation(len(y_score))
+
+    # A stable sort preserves the shuffled order for identical scores
+    ranked_indices = shuffled_indices[
+        np.argsort(
+            -y_score[shuffled_indices],
+            kind="stable",
+        )
+    ]
+
+    return ranked_indices
+
+
 def evaluate_outreach(
     y_true,
     y_score,
@@ -76,11 +114,11 @@ def evaluate_outreach(
 
     # If two students have the same score and I have one place left, the order in the CSV
     # shouldn't decide who gets it. Using a seed lets me repeat the same tie break.
-    rng = np.random.default_rng(random_state)
-    shuffled_indices = rng.permutation(total_students)
-
-    # A stable sort keeps the shuffled order for students who have the same score.
-    ranked_indices = shuffled_indices[np.argsort(-y_score[shuffled_indices], kind="stable")]
+    # Use the same ranking logic for model evaluation and student-level analysis
+    ranked_indices = rank_students_by_risk(
+        y_score,
+        random_state=random_state,
+    )
 
     # Stop once all the places are filled, even if the next student has the same score.
     selected_indices = ranked_indices[:available_slots]
