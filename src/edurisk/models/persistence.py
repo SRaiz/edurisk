@@ -44,3 +44,27 @@ def load_pipeline(directory: Path = MODEL_DIR) -> Pipeline:
     # Check the copy I loaded from disk before I use it for any predictions.
     check_is_fitted(pipeline)
     return pipeline
+
+
+def load_model_metadata(directory: Path = MODEL_DIR) -> dict:
+    """
+    Load the information I saved alongside the final trained
+    pipeline in Notebook 05.
+
+    This includes the selected model, admission features,
+    training details and the outreach target.
+    """
+
+    # The metadata file is stored in the same folder as the
+    # trained pipeline.
+    metadata_path = directory / "model_metadata.json"
+
+    # Read the JSON file and convert its contents into a Python
+    # dictionary so that I can access the individual fields.
+    with metadata_path.open("r", encoding="utf-8") as file:
+        metadata = json.load(file)
+
+    if not isinstance(metadata, dict):
+        raise ValueError("Model metadata must be a JSON object.")
+
+    return metadata
