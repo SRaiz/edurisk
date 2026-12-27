@@ -1,4 +1,6 @@
-"""Save the fitted pipeline together with the settings used for the final run."""
+"""
+Save the fitted pipeline together with the settings used for the final run.
+"""
 
 import json
 from pathlib import Path
@@ -13,7 +15,10 @@ MODEL_DIR = settings.artifacts_dir / "models"
 
 
 def save_pipeline(pipeline: Pipeline, metadata: dict, directory: Path = MODEL_DIR) -> Path:
-    """Keep the fitted encoder and scaler with the classifier for future predictions."""
+    """
+    Keep the fitted encoder and scaler with the classifier for future predictions.
+    """
+
     # I want to catch an unfitted pipeline before I overwrite the model I saved earlier.
     check_is_fitted(pipeline)
     directory.mkdir(parents=True, exist_ok=True)
@@ -31,8 +36,11 @@ def save_pipeline(pipeline: Pipeline, metadata: dict, directory: Path = MODEL_DI
 
 
 def load_pipeline(directory: Path = MODEL_DIR) -> Pipeline:
-    """Only load a trusted local Joblib file. Loading one can execute code."""
+    """
+    Only load a trusted local Joblib file. Loading one can execute code.
+    """
     pipeline = joblib.load(directory / "dropout_pipeline.joblib")
+
     # Check the copy I loaded from disk before I use it for any predictions.
     check_is_fitted(pipeline)
     return pipeline

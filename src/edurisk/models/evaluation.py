@@ -143,16 +143,23 @@ def evaluate_outreach(
 
 
 def random_outreach_baseline(y_true, outreach_capacity=OUTREACH_CAPACITY):
-    """Work out the average number of cases I would find by picking students at random."""
+    """
+    Work out the average number of cases I would find by picking students at random.
+    """
     labels = np.asarray(y_true)
+
     if labels.ndim != 1 or not np.isin(labels, [0, 1]).all():
         raise ValueError("Expected one-dimensional binary labels.")
     if not 0 < outreach_capacity <= 1:
         raise ValueError("Outreach capacity must be between 0 and 1.")
+
     slots = floor(len(labels) * outreach_capacity)
+
     if not slots or not labels.sum():
         raise ValueError("Evaluation requires support slots and dropout cases.")
+
     expected = slots * labels.mean()
+
     return {
         "Students Selected": slots,
         "Dropouts Identified": expected,

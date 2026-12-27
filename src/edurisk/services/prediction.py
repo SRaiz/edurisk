@@ -1,4 +1,6 @@
-"""Score admission records without fitting the model again."""
+"""
+Score admission records without fitting the model again.
+"""
 
 import numpy as np
 import pandas as pd
@@ -8,7 +10,10 @@ from edurisk.features.preprocessing import ADMISSION_FEATURES
 
 
 def predict_students(pipeline: Pipeline, students: pd.DataFrame) -> pd.DataFrame:
-    """Return one class and dropout score per row, preserving the original index."""
+    """
+    Return one class and dropout score per row, preserving the original index.
+    """
+
     # I'll use the original row IDs to match each score back to a student.
     # Duplicate IDs would make it unclear which record the score belongs to.
     if students.empty or not students.columns.is_unique or not students.index.is_unique:
